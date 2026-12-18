@@ -1,0 +1,16 @@
+services:
+  web:
+    build: .
+    ports:
+      - "127.0.0.1:8080:8000"
+    environment:
+      MONGO_URI: mongodb://researchai-mongodb:27017
+      MONGO_DB: researchai
+      COOKIE_SECURE: "false"
+      OPENAI_API_KEY: ${OPENAI_API_KEY:-}
+    networks: [existing]
+    restart: unless-stopped
+networks:
+  existing:
+    external: true
+    name: downloads_default

@@ -1,0 +1,10 @@
+# ResearchAI single web service
+Copy the five accompanying files and this guide alongside the existing compose.yaml in your ResearchAI repository. Leave the original frontend and backend in place. The Docker build compiles React and serves it through FastAPI on the same origin. No separate Vercel deployment is required.
+
+## Windows demo with your existing database
+Start Docker Desktop. Run docker start researchai-mongodb, then docker compose -f compose.demo.yaml up -d --build from the repository root. This reuses your existing downloads_default network and researchai-mongodb container. If you renamed the network or container, update compose.demo.yaml first. Open http://127.0.0.1:8080/api/health and http://127.0.0.1:8080/. To stop only the web service run docker compose -f compose.demo.yaml down. Your database volume stays in place.
+
+## Online demo
+Push the six files to main. In Render select New > Blueprint, connect the repository and select render.yaml. Use an available unique service name if needed. Review the plan before provisioning. Set MONGO_URI in Render to a dedicated Atlas application's connection string with a user restricted to readWrite on researchai. Encode special characters in the password. Allow the service's outbound IP ranges in Atlas Network Access. If the IPs are only visible after creation, add them then retry the deployment. Keep the database credentials off GitHub. Existing local data stays local. Verify the assigned HTTPS URL at /api/health and then / before registering a test account. Upload a short text PDF, sign out, sign in and confirm the paper persists. Auto-deployment is disabled for a one-time deployment.
+
+The standard image includes TextRank and Crossref lookup. DistilBART still appears in the original UI but requires a larger image with optional AI dependencies. Cloud AI is disabled unless OPENAI_API_KEY is configured in the service environment. Keep it disabled on an open demo to avoid unbounded usage. Free tier availability and memory may vary. For a public production launch add signup controls, rate limits, upload resource isolation and account recovery. Use synthetic test data only for the demo.
