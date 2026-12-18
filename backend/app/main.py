@@ -1,3 +1,4 @@
+from fastapi.security import APIKeyHeader
 from fastapi import FastAPI, UploadFile, File, Form, HTTPException, Depends, Request, Response
 from fastapi.responses import JSONResponse
 from fastapi.concurrency import run_in_threadpool
@@ -13,7 +14,15 @@ from .services.summarizer import summarize
 from .services.cloud_ai import cloud_summary
 from .services.citations import lookup, format_citation
 
-app=FastAPI(title="ResearchAI")
+researchai_header = APIKeyHeader(
+    name="X-ResearchAI",
+    auto_error=False
+)
+
+app = FastAPI(
+    title="ResearchAI",
+    dependencies=[Depends(researchai_header)]
+)
 @app.middleware("http")
 async def protect(request:Request, call_next):
     if request.url.path.startswith("/api/") and request.method not in ("GET","HEAD","OPTIONS"):
@@ -26,8 +35,13 @@ async def protect(request:Request, call_next):
 
 @app.exception_handler(PyMongoError)
 async def database_error(request, exc):
-    return JSONResponse({"detail":"Database unavailable. Check MongoDB connection and try again."},503)
+    print("MongoDB Error:", type(exc).__name__)
+    print("Error Code:", getattr(exc, "code", None))
 
+    return JSONResponse(
+        status_code=503,
+        content={"detail": "Database unavailable."}
+    )
 @app.get("/api/health")
 def health(database=Depends(db)):
     database.command("ping")
@@ -92,3 +106,10 @@ def citation(req:CitationRequest,user=Depends(current_user)):
     except ValueError as e: raise HTTPException(422,str(e)) from e
     except httpx.HTTPStatusError as e: raise HTTPException(404 if e.response.status_code==404 else 502,"Crossref lookup failed.") from e
     except httpx.RequestError as e: raise HTTPException(502,"Crossref unavailable. Try again.") from e
+@app.get("/api/status")
+def home():
+    return {
+        "message": "ResearchAI Backend Running Successfully",
+        "status": "Online",
+        "docs": "/docs"
+    }

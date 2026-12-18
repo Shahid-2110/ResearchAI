@@ -6,10 +6,14 @@ services:
     dockerfilePath: ./Dockerfile
     healthCheckPath: /api/health
     autoDeploy: false
+
     envVars:
       - key: MONGO_URI
         sync: false
+
       - key: MONGO_DB
-        value: researchai
+        value: researchai_db
+
       - key: COOKIE_SECURE
         value: "true"
+        
